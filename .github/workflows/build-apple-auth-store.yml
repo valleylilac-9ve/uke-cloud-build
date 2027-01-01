@@ -179,6 +179,16 @@ jobs:
 
           p_mm = Path('compat/AppleAuthStoreCompat.mm')
           sm = p_mm.read_text(encoding='utf-8')
+          # The workflow-injected GSA header fallback calls rw_dict_get_key_ci,
+          # whose definition sits later in the file.  Give the compiler a
+          # forward declaration at the existing dictionary helper.
+          helper_anchor = 'static void\nrw_dict_set_key_ci('
+          assert helper_anchor in sm, 'Missing rw_dict_set_key_ci anchor in AppleAuthStoreCompat.mm'
+          sm = sm.replace(
+              helper_anchor,
+              'static id rw_dict_get_key_ci(NSDictionary *dict, NSString *key);\n' + helper_anchor,
+              1,
+          )
           if '#include <ifaddrs.h>' not in sm:
               sm = '#include <ifaddrs.h>\n#include <net/if_dl.h>\n' + sm
           anchor = '\tconst char *pn = getprogname();\n\tif (pn != NULL && *pn != \'\\0\') {\n\t\tstrlcpy(g_proc, pn, sizeof(g_proc));\n\t}\n'
